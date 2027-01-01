@@ -1,3 +1,57 @@
-ZEM RUSH 3D 2.1
-Ouvrir index.html dans le navigateur (ou VS Code > Live Server). Connexion internet requise pour charger Three.js (CDN).
-Controles : fleches = voies / vitesse, ESPACE = turbo, H = klaxon, P = pause.
+ZEM CITY / ZEM RUSH — notes du projet
+=====================================
+
+FICHIERS
+--------
+index.html        = ZEM CITY « Togo en miniature » (monde stylisé, fonctionne en ligne).
+                    Jeu de zemidjan en monde ouvert : passagers, sites du Togo, énergie,
+                    bancs, vendeuses, radio, cycle jour/nuit, et système façon GTA :
+                    piétons dans les rues, santé, étoiles de recherche, police qui
+                    poursuit, arrestations/amendes, et missions à marqueurs avec
+                    chrono + récompenses. Tout est intégré dans ce seul fichier.
+
+lome-reelle.html  = Vraies rues de Lomé à partir des données OpenStreetMap.
+                    Moteur de jeu identique (zem/taxi, passagers, marche, bancs,
+                    vendeuses, sites, mini-carte, GPS), avec rendu amélioré :
+                    maisons à toits à deux pentes, immeubles avec fenêtres, portes,
+                    auvents et réservoirs d’eau, arbres, voitures et motos plus
+                    détaillées, personnage plus articulé et expressif.
+                    À ouvrir EN LOCAL (VS Code > Live Server) avec Internet :
+                    la page télécharge la carte au lancement.
+                    Bouton « ENREGISTRER LA CARTE » : sauvegarde lome.json ; place
+                    ce fichier à côté de lome-reelle.html pour jouer sans Internet.
+
+course.html       = Ancienne course sans fin (ZEM RUSH 2.1), autonome (tout est dedans).
+
+game.js, style.css = Ancienne version v1 (celle du dépôt GitHub
+                    https://github.com/jmcagboh/Zem-Rush ). Les pages actuelles
+                    (index.html, course.html, lome-reelle.html) sont autonomes et
+                    n’utilisent plus ces deux fichiers ; ils sont gardés comme référence.
+
+img/              = Photos des sites.
+                    Pour index.html : site_0.jpg … site_17.jpg
+                    (ordre : 0 Grand Marché, 1 Monument Indépendance,
+                    2 Cathédrale, 3 Akodessewa, 4 QG, 5 Togoville, 6 Agbodrafo,
+                    7 Aného, 8 Kpimé, 9 Mont Agou, 10 Nangbéto, 11 Kamina,
+                    12 Sokodé, 13 Fazao, 14 Sarakawa, 15 Koutammakou, 16 Kéran,
+                    17 Dapaong).
+                    Pour course.html : lome0.jpg … lome3.jpg.
+                    Sans ces images, le jeu fonctionne : les cadres photo se retirent.
+
+COMMANDES
+---------
+Clavier : flèches ou ZQSD (conduire/marcher) · E action · F monter/descendre ·
+C véhicule · H klaxon · V vue aérienne · R radio · M carte · P pause.
+Mobile  : flèches tactiles + boutons E/F ; dans la course, glisser pour changer de voie.
+
+CARTE
+-----
+Données © contributeurs d’OpenStreetMap, licence ODbL.
+
+DÉPLOIEMENT GITHUB
+------------------
+Le dépôt GitHub contient pour l’instant l’ancienne version (index.html = course
+avec game.js/style.css). Les fichiers de ce dossier sont les versions les plus
+récentes, non encore publiées. Pour mettre à jour : copier index.html,
+lome-reelle.html, course.html, LISEZMOI.txt et le dossier img/ à la racine du
+dépôt, puis commit/push (game.js et style.css peuvent être conservés ou supprimés).
