@@ -327,7 +327,7 @@ seti('bpz','pause');seti('bra','radio');seti('bav','drone');seti('bcn','book');s
 document.querySelectorAll('.vh button').forEach(b=>{b.innerHTML=IC[b.dataset.v]+(b.dataset.v=='moto'?'Zem (moto)':'Taxi (auto)');b.onclick=()=>{setVeh(b.dataset.v);document.querySelectorAll('.vh button').forEach(x=>x.classList.toggle('sel',x===b))}});
 // commandes
 const kmap={ArrowLeft:'l',KeyA:'l',ArrowRight:'r',KeyD:'r',ArrowUp:'u',KeyW:'u',ArrowDown:'d',KeyS:'d'};
-const doE=()=>{if(st==1&&!paused&&ACT&&ACT.e)ACT.e()},doF=()=>{if(st==1&&!paused&&ACT&&ACT.f)ACT.f()};
+const doE=()=>{if(st==1&&!paused&&ACT&&ACT.e)ACT.e();if(st==1&&!paused)gtaE()},doF=()=>{if(st==1&&!paused&&ACT&&ACT.f)ACT.f()};
 addEventListener('keydown',e=>{const k=kmap[e.code];if(k){K[k]=1;e.preventDefault()}if(e.code=='KeyH')beep(430,.3,'square',.09);if(e.code=='KeyV')tgAV();if(e.code=='KeyR')tgRadio();if(e.code=='KeyP')tgPause();if(e.code=='KeyE')doE();if(e.code=='KeyF')doF();if(e.code=='KeyC')swapVeh();if(e.code=='KeyM')openCM()});
 addEventListener('keyup',e=>{const k=kmap[e.code];if(k)K[k]=0});
 document.querySelectorAll('#tc button[data-k]').forEach(b=>{const k=b.dataset.k,on=e=>{e.preventDefault();K[k]=1},off=()=>{K[k]=0};b.addEventListener('pointerdown',on);b.addEventListener('pointerup',off);b.addEventListener('pointerleave',off);b.addEventListener('pointercancel',off)});
@@ -360,6 +360,183 @@ function drawMM(cx,cz,ath){const W=130,sc=.55;mx.fillStyle='#b3a06e';mx.fillRect
  LM.forEach(l=>pt(l.x,l.z,seen.has(l.n)?'#2ecc71':'#fff',4));AI.forEach(a=>pt(a.m.position.x,a.m.position.z,'#c0281c',2));PAX.forEach(g=>g.on&&pt(g.position.x,g.position.z,'#27ae60',3));
  if(MS.st=='drive'){mx.strokeStyle='#ffd21f';mx.lineWidth=2;mx.setLineDash([5,4]);mx.beginPath();mx.moveTo(W/2,W/2);mx.lineTo(Math.max(8,Math.min(W-8,W/2+(MS.drop.x-cx)*sc)),Math.max(8,Math.min(W-8,W/2+(MS.drop.z-cz)*sc)));mx.stroke();mx.setLineDash([]);pt(MS.drop.x,MS.drop.z,'#ffd21f',6,1)}
  const fx=Math.sin(ath),fz=Math.cos(ath),c=W/2;mx.fillStyle='#d21f1f';mx.beginPath();mx.moveTo(c+fx*9,c+fz*9);mx.lineTo(c-fx*5-fz*5,c-fz*5+fx*5);mx.lineTo(c-fx*5+fz*5,c-fz*5-fx*5);mx.fill()}
+// ===== GTA-LIFE LOME : foule, police, sante, missions sur vraies rues OSM =====
+const GTA={heat:0,crimeT:-99,bust:0,sir:0,jobs:+(localStorage.getItem('zcJobsLome')||0)};
+let gHp=100,gtaT=0,gtaLastStars=-1,gtaLastHeat=0,gtaHinted=false,gtaBanT=0;
+(function(){
+ const st=document.createElement('style');
+ st.textContent="#gtaStars{font-size:19px;letter-spacing:2px;color:#ffd21f;text-shadow:0 1px 3px #000;margin-top:3px;line-height:1}#gtaStars .off{color:#ffffff44;text-shadow:none}#gtaHp{width:150px;max-width:38vw;height:9px;background:#0009;border:1px solid #ffffff55;border-radius:6px;overflow:hidden;margin-top:5px}#gtaHpi{display:block;height:100%;width:100%;background:linear-gradient(90deg,#2ecc71,#b6ff5a)}#gtaObj{position:fixed;left:50%;top:calc(156px + env(safe-area-inset-top,0px));transform:translateX(-50%);width:min(350px,88vw);background:#000c;border-left:5px solid #ffd21f;border-radius:10px;padding:8px 12px;font-size:13px;line-height:1.4;color:#fff;pointer-events:none;z-index:5}#gtaObj b{display:block;color:#ffd21f;font-size:14px}#gtaObj .go{color:#8dff9e;font-weight:800}#gtaBanner{position:fixed;left:0;right:0;top:26%;text-align:center;font-weight:900;font-size:clamp(32px,9vw,66px);letter-spacing:3px;color:#ff4040;text-shadow:0 4px 0 #000,0 0 26px #f009;opacity:0;transition:opacity .25s;pointer-events:none;z-index:6}#gtaBanner small{display:block;font-size:clamp(13px,3.4vw,19px);color:#fff;letter-spacing:1px;margin-top:8px;text-shadow:0 2px 4px #000}.ov{z-index:40}";
+ document.head.appendChild(st);
+ const left=document.querySelector('#hud > div');
+ const stars=document.createElement('div');stars.id='gtaStars';stars.innerHTML='<span class="off">★★★★★</span>';left.appendChild(stars);
+ const hpw=document.createElement('div');hpw.id='gtaHp';hpw.innerHTML='<i id="gtaHpi"></i>';left.appendChild(hpw);
+ const obj=document.createElement('div');obj.id='gtaObj';obj.className='hide';document.body.appendChild(obj);
+ const ban=document.createElement('div');ban.id='gtaBanner';document.body.appendChild(ban);
+ const rn=$('rn');if(rn&&rn.parentElement)rn.parentElement.insertAdjacentHTML('beforeend',' · Missions <span id="jmN">'+GTA.jobs+'</span>');
+})();
+function gtaStars(n){if(n===gtaLastStars)return;gtaLastStars=n;const el=$('gtaStars');if(!el)return;let s='';for(let i=0;i<5;i++)s+=i<n?'★':'<span class="off">★</span>';el.innerHTML=s}
+function gtaBanner(a,b,col){const e=$('gtaBanner');if(!e)return;e.style.color=col||'#ff4040';e.innerHTML=a+(b?'<small>'+b+'</small>':'');e.style.opacity=1;gtaBanT=2.4}
+// projection d'un point sur le segment de route OSM le plus proche
+function snapRoad(x,z){let bx=x,bz=z,bd=1e9;for(const s of RS){const dx=s[2]-s[0],dz=s[3]-s[1],l2=dx*dx+dz*dz||1;let t=((x-s[0])*dx+(z-s[1])*dz)/l2;t=Math.max(0,Math.min(1,t));const px=s[0]+t*dx,pz=s[1]+t*dz,d=Math.hypot(x-px,z-pz);if(d<bd){bd=d;bx=px;bz=pz}}return{x:bx,z:bz,d:bd}}
+// --- foule sur les trottoirs du reseau routier ---
+const CROWD=[];
+function crowdMesh(){
+ const g=new THREE.Group(),sk=M(SKIN[Math.random()*4|0]),shirt=M([0xe74c3c,0x2980b9,0xf1c40f,0x27ae60,0x9b59b6,0xe67e22,0xeeeeee][Math.random()*7|0]),pn=M([0x2c3e50,0x34495e,0x4a3b2a][Math.random()*3|0]);
+ g.add(box(.44,.62,.26,shirt,0,1.12,0));
+ const hd=new THREE.Mesh(new THREE.SphereGeometry(.13,10,8),sk);hd.position.y=1.6;g.add(hd);
+ g.add(box(.27,.1,.27,M(0x14100c),0,1.69,0));
+ const leg=x=>{const h=new THREE.Group();h.position.set(x,.95,0);h.add(cyl(.08,.062,.46,pn,8));const k=new THREE.Group();k.position.y=-.46;k.add(cyl(.06,.046,.44,pn,8),box(.11,.08,.26,M(0x1c1c20),0,-.47,.07));h.add(k);g.add(h);return h};
+ const arm=x=>{const s=new THREE.Group();s.position.set(x,1.4,0);s.add(new THREE.Mesh(new THREE.SphereGeometry(.068,8,6),shirt),cyl(.05,.042,.3,shirt,8));const e=new THREE.Group();e.position.y=-.3;e.add(cyl(.04,.035,.26,sk,8));const h=new THREE.Mesh(new THREE.SphereGeometry(.043,8,6),sk);h.position.y=-.28;e.add(h);s.add(e);g.add(s);return s};
+ const lL=leg(-.1),lR=leg(.1),aL=arm(-.26),aR=arm(.26);g.userData={lL,lR,aL,aR};return g;
+}
+function crowdSpot(){
+ if(!RP.length)return{x:SP.x+(Math.random()*24-12),z:SP.z+(Math.random()*24-12)};
+ const p=RP[Math.random()*RP.length|0],sd=Math.random()<.5?1:-1,off=p.w/2+2.1+Math.random()*1.8;
+ let x=p.x-p.dz*off*sd,z=p.z+p.dx*off*sd;
+ if(!walkOK(x,z)){x=p.x;z=p.z}
+ return{x,z};
+}
+function crowdWander(p){for(let t=0;t<8;t++){const a=Math.random()*6.283,r=5+Math.random()*11,x=p.x+Math.sin(a)*r,z=p.z+Math.cos(a)*r;if(walkOK(x,z)){p.tx=x;p.tz=z;return}}p.tx=p.x;p.tz=p.z}
+for(let i=0;i<24;i++){const g=crowdMesh(),p=crowdSpot();g.position.set(p.x,0,p.z);g.rotation.y=Math.random()*6.28;SC.add(g);CROWD.push({g,x:p.x,z:p.z,th:g.rotation.y,tx:p.x,tz:p.z,ph:Math.random()*6,run:0,dead:0})}
+function gtaHitPed(p){if(p.dead>0)return;p.dead=7;p.g.visible=false;GTA.heat=Math.min(5,GTA.heat+1.4);GTA.crimeT=gtaT;shake=.55;beep(180,.3,'sawtooth',.1,60);gtaBanner('DÉLIT DE FUITE !','La police te cherche','#ffd21f');say('Piéton percuté ! La police arrive…',2.2)}
+function gtaCrowd(dt,cx,cz){
+ for(const p of CROWD){
+  if(p.dead>0){p.dead-=dt;if(p.dead<=0){const s=crowdSpot();p.x=s.x;p.z=s.z;p.tx=s.x;p.tz=s.z;p.g.visible=true}continue}
+  const pd=Math.hypot(cx-p.x,cz-p.z);
+  if(!foot&&Math.abs(sp)>3&&pd<6)p.run=3.2;
+  if(p.run>0){p.run-=dt;const a=Math.atan2(p.x-cx,p.z-cz);p.tx=p.x+Math.sin(a)*7;p.tz=p.z+Math.cos(a)*7}
+  else if(Math.hypot(p.tx-p.x,p.tz-p.z)<1.3)crowdWander(p);
+  const v=p.run>0?4.8:1.5,dx=p.tx-p.x,dz=p.tz-p.z,L=Math.hypot(dx,dz)||1;
+  const nx=p.x+dx/L*v*dt,nz=p.z+dz/L*v*dt;
+  if(walkOK(nx,nz)){p.x=nx;p.z=nz;p.th=Math.atan2(dx,dz)}else crowdWander(p);
+  p.g.position.set(p.x,0,p.z);
+  let dh=p.th-p.g.rotation.y;while(dh>3.1416)dh-=6.2832;while(dh<-3.1416)dh+=6.2832;p.g.rotation.y+=dh*Math.min(1,dt*10);
+  p.ph+=dt*v*2.6;const sw=Math.sin(p.ph)*.6,u=p.g.userData;
+  u.lL.rotation.x=sw;u.lR.rotation.x=-sw;u.aL.rotation.x=-sw*.7;u.aR.rotation.x=sw*.7;
+  if(!foot&&Math.abs(sp)>4&&Math.hypot(p.x-cx,p.z-cz)<1.8)gtaHitPed(p);
+ }
+}
+// --- police ---
+const POL=[];
+function gtaSpawnPol(){
+ const px=P.position.x,pz=P.position.z;let x=px,z=pz;
+ for(let t=0;t<26&&RP.length;t++){const p=RP[Math.random()*RP.length|0];const d=Math.hypot(p.x-px,p.z-pz);if(d>35&&d<115&&okAt(p.x,p.z)){x=p.x;z=p.z;break}}
+ const m=carM('car');
+ const l1=new THREE.Mesh(new THREE.BoxGeometry(.5,.16,.24),new THREE.MeshBasicMaterial({color:0xff2222}));l1.position.set(-.36,1.82,-.2);
+ const l2=new THREE.Mesh(new THREE.BoxGeometry(.5,.16,.24),new THREE.MeshBasicMaterial({color:0x2a6bff}));l2.position.set(.36,1.82,-.2);
+ m.add(l1,l2);m.userData.l1=l1;m.userData.l2=l2;
+ m.position.set(x,0,z);SC.add(m);POL.push({m,x,z,th:Math.atan2(px-x,pz-z),sp:6});
+}
+function gtaReset(){foot=false;sit=null;HM.visible=false;P.position.set(SP.x,0,SP.z);sp=0;th=SP.th;P.rotation.y=th;Wk.x=SP.x;Wk.z=SP.z;Wk.th=SP.th;setVeh(veh)}
+function gtaBust(){
+ const fine=Math.round((200+GTA.heat*150)/50)*50;money=Math.max(0,money-fine);sv();
+ gtaBanner('ARRÊTÉ !','Amende '+fine+' FCFA · poste de police','#7fd0ff');say('La police te rattrape… −'+fine+' FCFA',2.4);
+ GTA.heat=0;GTA.bust=0;GTA.crimeT=-99;gtaLastHeat=0;POL.forEach(c=>SC.remove(c.m));POL.length=0;gtaReset();gHp=Math.max(gHp,45);
+}
+function gtaDown(){
+ const fee=250;money=Math.max(0,money-fee);sv();gHp=100;GTA.heat=0;gtaLastHeat=0;
+ POL.forEach(c=>SC.remove(c.m));POL.length=0;gtaBanner('W A S T E D','Hôpital de Lomé · −'+fee+' FCFA','#ff5a5a');say('Tu te réveilles à l’hôpital…',2.4);gtaReset();
+}
+function gtaPolice(dt,cx,cz){
+ const want=GTA.heat>=1?Math.min(4,Math.ceil(GTA.heat)):0;
+ while(POL.length<want)gtaSpawnPol();
+ for(let i=POL.length-1;i>=0;i--){const c=POL[i];
+  if(want===0){SC.remove(c.m);POL.splice(i,1);continue}
+  const dx=cx-c.x,dz=cz-c.z,d=Math.hypot(dx,dz)||1;
+  const wt=Math.atan2(dx,dz);let dh=wt-c.th;while(dh>3.1416)dh-=6.2832;while(dh<-3.1416)dh+=6.2832;c.th+=Math.max(-2.6*dt,Math.min(2.6*dt,dh));
+  const tgt=Math.min(41,Math.abs(sp)+9);c.sp+=(tgt-c.sp)*Math.min(1,dt*2.2);
+  const fx=Math.sin(c.th),fz=Math.cos(c.th),nx=c.x+fx*c.sp*dt,nz=c.z+fz*c.sp*dt;
+  if(okAt(nx,nz)){c.x=nx;c.z=nz}else if(okAt(nx,c.z))c.x=nx;else if(okAt(c.x,nz))c.z=nz;else c.th+=dt*2.2;
+  c.m.position.set(c.x,0,c.z);c.m.rotation.y=c.th;
+  const fl=Math.sin(gtaT*15)>0;c.m.userData.l1.material.color.setHex(fl?0xff6060:0x550000);c.m.userData.l2.material.color.setHex(fl?0x2a6bff:0x0a2a77);
+  if(d<3.8&&Math.abs(sp)<4){GTA.bust+=dt;if(GTA.bust>1.1)gtaBust()}else GTA.bust=Math.max(0,GTA.bust-dt*1.6);
+ }
+ GTA.sir-=dt;if(POL.length&&GTA.sir<=0){GTA.sir=.95;beep(740,.26,'square',.045,540);setTimeout(()=>{try{beep(540,.3,'square',.045,740)}catch(e){}},250)}
+}
+function gtaCrash(){gHp=Math.max(0,gHp-12);GTA.heat=Math.min(5,GTA.heat+.7);GTA.crimeT=gtaT;shake=Math.max(shake,.45);if(gHp<=0)gtaDown()}
+// --- missions entre lieux reels ---
+const GIV=[],JM={on:false,def:null,i:0,t:0};
+(function buildGiv(){
+ const pool=LM.filter(l=>l.t!=='qg');if(!pool.length)return;
+ const chosen=[pool.slice().sort((a,b)=>(a.pr||9)-(b.pr||9))[0]];
+ while(chosen.length<Math.min(4,pool.length)){let best=null,bd=-1;for(const l of pool){if(chosen.indexOf(l)>=0)continue;const d=Math.min.apply(null,chosen.map(c=>Math.hypot(c.x-l.x,c.z-l.z)));if(d>bd){bd=d;best=l}}if(!best)break;chosen.push(best)}
+ for(const g of chosen){
+  let tgt=null,td=-1;for(const l of LM){if(l===g)continue;const d=Math.hypot(l.x-g.x,l.z-g.z);if(d>td){td=d;tgt=l}}
+  if(!tgt)continue;
+  const ag=snapRoad(g.x,g.z),at=snapRoad(tgt.x,tgt.z);
+  const gx=ag.d<170?ag.x:g.x,gz=ag.d<170?ag.z:g.z,tx=at.d<170?at.x:tgt.x,tz=at.d<170?at.z:tgt.z;
+  const dist=Math.hypot(tx-gx,tz-gz),steps=[];
+  for(const f of[.3,.55,.8,1]){let cx=gx+(tx-gx)*f,cz=gz+(tz-gz)*f;const s=snapRoad(cx,cz);if(s.d<45){cx=s.x;cz=s.z}steps.push([cx,cz])}
+  GIV.push({x:gx,z:gz,name:g.n,m:{n:'Course vers '+tgt.n,t:Math.round(Math.max(75,Math.min(260,dist/11+45))),r:Math.round((350+dist*1.1)/50)*50,steps}});
+ }
+})();
+function gtaMarkerMesh(col){
+ const g=new THREE.Group();
+ const ring=new THREE.Mesh(new THREE.RingGeometry(1.7,2.5,26),new THREE.MeshBasicMaterial({color:col,side:THREE.DoubleSide,transparent:true,opacity:.95}));ring.rotation.x=-Math.PI/2;ring.position.y=.14;g.add(ring);
+ const dia=new THREE.Mesh(new THREE.OctahedronGeometry(.95),new THREE.MeshBasicMaterial({color:col}));dia.position.y=5.2;g.add(dia);
+ const beam=new THREE.Mesh(new THREE.CylinderGeometry(1.15,1.15,64,12,1,true),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.26,side:THREE.DoubleSide,depthWrite:false,fog:false}));beam.position.y=32;g.add(beam);
+ g.userData.dia=dia;return g;
+}
+GIV.forEach(v=>{v.g=gtaMarkerMesh(0xffd21f);v.g.position.set(v.x,0,v.z);SC.add(v.g)});
+const JM_M=gtaMarkerMesh(0x3dff8f);JM_M.visible=false;SC.add(JM_M);
+function gtaPosMarker(){const s=JM.def.steps[JM.i];JM_M.position.set(s[0],0,s[1])}
+function gtaStart(m){JM.on=true;JM.def=m;JM.i=0;JM.t=m.t;JM_M.visible=true;gtaPosMarker();gtaBanner('MISSION',m.n+' · '+m.r+' FCFA','#8dff9e');beep(660,.2,'triangle',.07,990)}
+function gtaE(){
+ if(st!=1||paused||JM.on)return;
+ if(ACT&&ACT.e)return;
+ if(Math.abs(sp)>6&&!foot)return;
+ const x=foot?Wk.x:P.position.x,z=foot?Wk.z:P.position.z;
+ for(const v of GIV)if(Math.hypot(v.x-x,v.z-z)<9){gtaStart(v.m);return}
+}
+function gtaFinish(){
+ const bonus=Math.round(Math.max(0,JM.t)*8/50)*50,tot=JM.def.r+bonus;money+=tot;GTA.jobs++;
+ try{localStorage.setItem('zcJobsLome',GTA.jobs)}catch(e){}sv();
+ JM.on=false;JM_M.visible=false;const ob=$('gtaObj');if(ob)ob.classList.add('hide');
+ const jn=$('jmN');if(jn)jn.textContent=GTA.jobs;
+ gtaBanner('MISSION RÉUSSIE !','+'+tot+' FCFA'+(bonus?' (bonus rapidité +'+bonus+')':''),'#8dff9e');
+ beep(660,.15,'triangle',.07,990);setTimeout(()=>beep(990,.3,'triangle',.07),160);
+}
+function gtaFail(){JM.on=false;JM_M.visible=false;const ob=$('gtaObj');if(ob)ob.classList.add('hide');gtaBanner('MISSION RATÉE','Temps écoulé','#ff9a5a');beep(220,.4,'sawtooth',.08,110)}
+function gtaMission(dt,cx,cz){
+ for(const v of GIV){v.g.userData.dia.rotation.y+=dt*2;v.g.userData.dia.position.y=5.2+Math.sin(gtaT*3+v.x)*.3}
+ const ob=$('gtaObj');
+ if(!JM.on){
+  const near=GIV.find(v=>Math.hypot(v.x-cx,v.z-cz)<10);
+  if(near){const html='<b>'+near.m.n+'</b>'+near.name+' · Récompense '+near.m.r+' FCFA<br><span class="go">Appuie sur E pour lancer la mission</span>';if(ob.dataset.h!==html){ob.innerHTML=html;ob.dataset.h=html}ob.classList.remove('hide')}
+  else ob.classList.add('hide');
+  return;
+ }
+ JM.t-=dt;
+ const s=JM.def.steps[JM.i],d=Math.hypot(s[0]-cx,s[1]-cz);
+ JM_M.userData.dia.rotation.y+=dt*3;JM_M.userData.dia.position.y=5.2+Math.sin(gtaT*5)*.3;
+ ob.classList.remove('hide');
+ ob.innerHTML='<b>'+JM.def.n+'</b>Objectif '+(JM.i+1)+'/'+JM.def.steps.length+' · '+Math.round(d)+' m<br>Temps '+Math.max(0,Math.ceil(JM.t))+' s · Récompense '+JM.def.r+' FCFA';
+ if(d<10){JM.i++;beep(720,.12,'triangle',.06,1060);if(JM.i>=JM.def.steps.length)gtaFinish();else gtaPosMarker()}
+ else if(JM.t<=0)gtaFail();
+}
+function gtaMap(){
+ if(typeof mx==='undefined')return;
+ const cx=foot?Wk.x:P.position.x,cz=foot?Wk.z:P.position.z,W=130,sc=.55;
+ const X=x=>W/2+(x-cx)*sc,Z=z=>W/2+(z-cz)*sc;
+ for(const v of GIV){if(JM.on)continue;mx.fillStyle='#ffd21f';mx.beginPath();mx.arc(X(v.x),Z(v.z),4,0,7);mx.fill();mx.strokeStyle='#000';mx.lineWidth=1;mx.stroke()}
+ if(JM.on){const s=JM.def.steps[JM.i];mx.fillStyle='#3dff8f';mx.beginPath();mx.arc(X(s[0]),Z(s[1]),5.5,0,7);mx.fill();mx.strokeStyle='#063';mx.lineWidth=1.5;mx.stroke()}
+ for(const c of POL){mx.fillStyle='#3a7bff';mx.beginPath();mx.arc(X(c.x),Z(c.z),3.2,0,7);mx.fill()}
+}
+function gtaUpdate(dt){
+ gtaT+=dt;
+ const cx=foot?Wk.x:P.position.x,cz=foot?Wk.z:P.position.z;
+ if(GTA.heat>0){
+  const near=POL.some(c=>Math.hypot(c.x-cx,c.z-cz)<46);
+  if(gtaT-GTA.crimeT>6&&!near)GTA.heat=Math.max(0,GTA.heat-dt*.35);
+  if(gtaLastHeat===0){say('Recherche lancée : sème les voitures de police !',2.6);beep(300,.3,'square',.06,520)}
+ }
+ gtaLastHeat=GTA.heat;gtaStars(Math.ceil(GTA.heat));
+ if(gHp<100&&en>45)gHp=Math.min(100,gHp+dt*2.2);
+ const hpi=$('gtaHpi');if(hpi){hpi.style.width=gHp+'%';hpi.style.background=gHp>35?'linear-gradient(90deg,#2ecc71,#b6ff5a)':'linear-gradient(90deg,#c0392b,#ff8a5a)'}
+ if(gtaBanT>0){gtaBanT-=dt;if(gtaBanT<=0){const b=$('gtaBanner');if(b)b.style.opacity=0}}
+ if(!gtaHinted){gtaHinted=true;setTimeout(function(){try{say('Nouveau : marqueurs jaunes = missions · évite de faucher les piétons !',4.5)}catch(e){}},3400)}
+ gtaCrowd(dt,cx,cz);gtaPolice(dt,cx,cz);gtaMission(dt,cx,cz);
+}
 // boucle
 const clk=new THREE.Clock();
 function loop(){requestAnimationFrame(loop);const dt=Math.min(clk.getDelta(),.05);
@@ -378,7 +555,7 @@ function loop(){requestAnimationFrame(loop);const dt=Math.min(clk.getDelta(),.05
   const fx=Math.sin(th),fz=Math.cos(th),x=P.position.x,z=P.position.z,nx=x+fx*sp*dt,nz=z+fz*sp*dt;
   if(okAt(nx,nz)){P.position.x=nx;P.position.z=nz}else if(okAt(nx,z)){P.position.x=nx;sp*=.985}else if(okAt(x,nz)){P.position.z=nz;sp*=.985}else{if(Math.abs(sp)>6){shake=.35;beep(120,.15,'sawtooth',.08,60)}sp*=-.3}
   if(fine>0)fine-=dt;
-  for(const a of AI){const dx=P.position.x-a.m.position.x,dz=P.position.z-a.m.position.z,d=Math.hypot(dx,dz);if(d<2.3){P.position.x+=dx/(d||1)*.6;P.position.z+=dz/(d||1)*.6;if(fine<=0){fine=1.2;sp*=.35;shake=.5;beep(150,.25,'sawtooth',.1,50);beep(480,.1,'square',.05);money=Math.max(0,money-100);say('Accrochage ! −100 FCFA',1.2)}}}
+  for(const a of AI){const dx=P.position.x-a.m.position.x,dz=P.position.z-a.m.position.z,d=Math.hypot(dx,dz);if(d<2.3){P.position.x+=dx/(d||1)*.6;P.position.z+=dz/(d||1)*.6;if(fine<=0){fine=1.2;sp*=.35;shake=.5;beep(150,.25,'sawtooth',.1,50);beep(480,.1,'square',.05);money=Math.max(0,money-100);gtaCrash();say('Accrochage ! −100 FCFA',1.2)}}}
   P.rotation.y=th;P.rotation.z=-steer*.28*Math.min(1,Math.abs(sp)/20)*(veh=='moto'?1:.2)
  }else if(sit){HM.position.set(sit.x,-.46,sit.z);HM.rotation.y=sit.th;seat(HM);HM.aL.rotation.x=HM.aR.rotation.x=-.3;Wk.x=sit.x;Wk.z=sit.z}
  else{Wk.th+=steer*dt*2.6;const v=K.u?5.5:K.d?-2.5:0,fx=Math.sin(Wk.th),fz=Math.cos(Wk.th),nx=Wk.x+fx*v*dt,nz=Wk.z+fz*v*dt;
@@ -407,7 +584,7 @@ function loop(){requestAnimationFrame(loop);const dt=Math.min(clk.getDelta(),.05
  else{tp=c0.clone().addScaledVector(f,-vp.cam).add(new THREE.Vector3(0,vp.h,0));tl=c0.clone().addScaledVector(f,6).add(new THREE.Vector3(0,1.2,0))}
  CAM.position.lerp(tp,Math.min(1,dt*(av?4:6)));LT.lerp(tl,Math.min(1,dt*8));CAM.position.x+=(Math.random()-.5)*shake;CAM.position.y+=(Math.random()-.5)*shake;CAM.lookAt(LT);
  CAM.fov+=((foot?58:62+Math.abs(sp)*.4)-CAM.fov)*Math.min(1,dt*3);CAM.updateProjectionMatrix();
- drawMM(cx,cz,ang);R.render(SC,CAM)}
+ gtaUpdate(dt);drawMM(cx,cz,ang);gtaMap();R.render(SC,CAM)}
 CAM.position.set(0,32,80);loop();
 
 }

@@ -12,7 +12,8 @@ index.html        = ZEM CITY « Togo en miniature » (monde stylisé, fonctionne
 
 lome-reelle.html  = Vraies rues de Lomé à partir des données OpenStreetMap.
                     Moteur de jeu identique (zem/taxi, passagers, marche, bancs,
-                    vendeuses, sites, mini-carte, GPS), avec rendu amélioré :
+                    vendeuses, sites, mini-carte, GPS, piétons, santé, police/
+                    poursuites et missions à marqueurs), avec rendu amélioré :
                     maisons à toits à deux pentes, immeubles avec fenêtres, portes,
                     auvents et réservoirs d’eau, arbres, voitures et motos plus
                     détaillées, personnage plus articulé et expressif.
