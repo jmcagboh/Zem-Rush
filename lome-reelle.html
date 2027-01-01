@@ -454,22 +454,38 @@ function gtaPolice(dt,cx,cz){
  GTA.sir-=dt;if(POL.length&&GTA.sir<=0){GTA.sir=.95;beep(740,.26,'square',.045,540);setTimeout(()=>{try{beep(540,.3,'square',.045,740)}catch(e){}},250)}
 }
 function gtaCrash(){gHp=Math.max(0,gHp-12);GTA.heat=Math.min(5,GTA.heat+.7);GTA.crimeT=gtaT;shake=Math.max(shake,.45);if(gHp<=0)gtaDown()}
-// --- missions entre lieux reels ---
-const GIV=[],JM={on:false,def:null,i:0,t:0};
+// --- missions scénarios : course, livraison, sprint, tour des lieux ---
+const GIV=[],JM={on:false,def:null,i:0,t:0,giver:null,cargo:null};
+function gtaRoadPath(x0,z0,x1,z1,n){const a=[];for(let i=1;i<=n;i++){const f=i/n;let x=x0+(x1-x0)*f,z=z0+(z1-z0)*f;const s=snapRoad(x,z);if(s.d<45){x=s.x;z=s.z}a.push([x,z])}return a}
+function gtaWanderPath(x0,z0,n){const a=[];let x=x0,z=z0,dir=Math.random()*6.283;for(let i=0;i<n;i++){dir+=(Math.random()-.5)*1.15;const step=32+Math.random()*24;let nx=x+Math.sin(dir)*step,nz=z+Math.cos(dir)*step;const s=snapRoad(nx,nz);if(s.d<42){nx=s.x;nz=s.z;dir=Math.atan2(nx-x,nz-z)}a.push([nx,nz]);x=nx;z=nz}return a}
+function gtaTourStops(g,count){const out=[],used=new Set(),others=LM.filter(l=>l!==g);let cur=g;for(let k=0;k<count;k++){let best=null,bd=-1;for(const l of others){if(used.has(l))continue;const d=Math.hypot(l.x-cur.x,l.z-cur.z);if(d>bd){bd=d;best=l}}if(!best)break;used.add(best);const s=snapRoad(best.x,best.z);out.push({pt:[s.d<120?s.x:best.x,s.d<120?s.z:best.z],name:best.n});cur=best}return out}
+function gtaBuildMission(v,kind){
+ const dist=Math.hypot(v.tx-v.x,v.tz-v.z);
+ kind=kind||['race','deliv','sprint','tour'][Math.random()*4|0];
+ if(kind==='tour'){
+  const stops=gtaTourStops(v.poi,3);
+  if(stops.length>=2){const steps=stops.map(s=>s.pt),names=stops.map(s=>s.name);let d=0;for(let i=1;i<steps.length;i++)d+=Math.hypot(steps[i][0]-steps[i-1][0],steps[i][1]-steps[i-1][1]);
+   return{kind:'tour',n:'Tour des lieux',t:Math.round(Math.max(95,d/9+55)),r:1100+stops.length*250,steps,names,rate:6};}
+  kind='race';
+ }
+ if(kind==='sprint'){const steps=gtaWanderPath(v.x,v.z,6);return{kind:'sprint',n:'Contre-la-montre',t:Math.round(steps.length*6+24),r:850+steps.length*130,steps,rate:14};}
+ const steps=gtaRoadPath(v.x,v.z,v.tx,v.tz,4);
+ if(kind==='deliv')return{kind:'deliv',n:'Livraison express',t:Math.round(Math.max(80,Math.min(240,dist/11+50))),r:Math.round((500+dist*1.4)/50)*50,steps,rate:10};
+ return{kind:'race',n:'Course vers '+v.tname,t:Math.round(Math.max(75,Math.min(260,dist/11+45))),r:Math.round((350+dist*1.1)/50)*50,steps,rate:8};
+}
 (function buildGiv(){
  const pool=LM.filter(l=>l.t!=='qg');if(!pool.length)return;
  const chosen=[pool.slice().sort((a,b)=>(a.pr||9)-(b.pr||9))[0]];
  while(chosen.length<Math.min(4,pool.length)){let best=null,bd=-1;for(const l of pool){if(chosen.indexOf(l)>=0)continue;const d=Math.min.apply(null,chosen.map(c=>Math.hypot(c.x-l.x,c.z-l.z)));if(d>bd){bd=d;best=l}}if(!best)break;chosen.push(best)}
  for(const g of chosen){
   let tgt=null,td=-1;for(const l of LM){if(l===g)continue;const d=Math.hypot(l.x-g.x,l.z-g.z);if(d>td){td=d;tgt=l}}
-  if(!tgt)continue;
-  const ag=snapRoad(g.x,g.z),at=snapRoad(tgt.x,tgt.z);
-  const gx=ag.d<170?ag.x:g.x,gz=ag.d<170?ag.z:g.z,tx=at.d<170?at.x:tgt.x,tz=at.d<170?at.z:tgt.z;
-  const dist=Math.hypot(tx-gx,tz-gz),steps=[];
-  for(const f of[.3,.55,.8,1]){let cx=gx+(tx-gx)*f,cz=gz+(tz-gz)*f;const s=snapRoad(cx,cz);if(s.d<45){cx=s.x;cz=s.z}steps.push([cx,cz])}
-  GIV.push({x:gx,z:gz,name:g.n,m:{n:'Course vers '+tgt.n,t:Math.round(Math.max(75,Math.min(260,dist/11+45))),r:Math.round((350+dist*1.1)/50)*50,steps}});
+  const ag=snapRoad(g.x,g.z);
+  const v={x:ag.d<170?ag.x:g.x,z:ag.d<170?ag.z:g.z,name:g.n,poi:g,tx:g.x,tz:g.z,tname:'la ville'};
+  if(tgt){const at=snapRoad(tgt.x,tgt.z);v.tx=at.d<170?at.x:tgt.x;v.tz=at.d<170?at.z:tgt.z;v.tname=tgt.n}
+  v.m=gtaBuildMission(v);GIV.push(v);
  }
 })();
+function gtaNewMission(v){if(v)v.m=gtaBuildMission(v)}
 function gtaMarkerMesh(col){
  const g=new THREE.Group();
  const ring=new THREE.Mesh(new THREE.RingGeometry(1.7,2.5,26),new THREE.MeshBasicMaterial({color:col,side:THREE.DoubleSide,transparent:true,opacity:.95}));ring.rotation.x=-Math.PI/2;ring.position.y=.14;g.add(ring);
@@ -480,23 +496,31 @@ function gtaMarkerMesh(col){
 GIV.forEach(v=>{v.g=gtaMarkerMesh(0xffd21f);v.g.position.set(v.x,0,v.z);SC.add(v.g)});
 const JM_M=gtaMarkerMesh(0x3dff8f);JM_M.visible=false;SC.add(JM_M);
 function gtaPosMarker(){const s=JM.def.steps[JM.i];JM_M.position.set(s[0],0,s[1])}
-function gtaStart(m){JM.on=true;JM.def=m;JM.i=0;JM.t=m.t;JM_M.visible=true;gtaPosMarker();gtaBanner('MISSION',m.n+' · '+m.r+' FCFA','#8dff9e');beep(660,.2,'triangle',.07,990)}
+function gtaCargoOn(){gtaCargoOff();JM.cargo=box(.72,.56,.72,M(0xb5762a),0,1.5,-.78);P.add(JM.cargo)}
+function gtaCargoOff(){if(JM.cargo){P.remove(JM.cargo);JM.cargo=null}}
+function gtaStart(m,g){JM.on=true;JM.def=m;JM.i=0;JM.t=m.t;JM.giver=g||null;JM_M.visible=true;gtaPosMarker();
+ if(m.kind==='deliv'){gtaCargoOn();gtaBanner('LIVRAISON','Colis à bord · '+m.n,'#ffd21f');say('Colis récupéré : livre-le à destination !',2.4)}
+ else if(m.kind==='sprint')gtaBanner('CONTRE-LA-MONTRE',m.n+' · '+m.r+' FCFA','#7fd0ff');
+ else if(m.kind==='tour')gtaBanner('TOUR DES LIEUX',m.n+' · '+m.r+' FCFA','#8dff9e');
+ else gtaBanner('MISSION',m.n+' · '+m.r+' FCFA','#8dff9e');
+ beep(660,.2,'triangle',.07,990)}
 function gtaE(){
  if(st!=1||paused||JM.on)return;
  if(ACT&&ACT.e)return;
  if(Math.abs(sp)>6&&!foot)return;
  const x=foot?Wk.x:P.position.x,z=foot?Wk.z:P.position.z;
- for(const v of GIV)if(Math.hypot(v.x-x,v.z-z)<9){gtaStart(v.m);return}
+ for(const v of GIV)if(Math.hypot(v.x-x,v.z-z)<9){gtaStart(v.m,v);return}
 }
 function gtaFinish(){
- const bonus=Math.round(Math.max(0,JM.t)*8/50)*50,tot=JM.def.r+bonus;money+=tot;GTA.jobs++;
- try{localStorage.setItem('zcJobsLome',GTA.jobs)}catch(e){}sv();
- JM.on=false;JM_M.visible=false;const ob=$('gtaObj');if(ob)ob.classList.add('hide');
+ const bonus=Math.round(Math.max(0,JM.t)*(JM.def.rate||8)/50)*50,tot=JM.def.r+bonus,g=JM.giver;
+ money+=tot;GTA.jobs++;try{localStorage.setItem('zcJobsLome',GTA.jobs)}catch(e){}sv();
+ JM.on=false;JM_M.visible=false;gtaCargoOff();const ob=$('gtaObj');if(ob)ob.classList.add('hide');
  const jn=$('jmN');if(jn)jn.textContent=GTA.jobs;
  gtaBanner('MISSION RÉUSSIE !','+'+tot+' FCFA'+(bonus?' (bonus rapidité +'+bonus+')':''),'#8dff9e');
  beep(660,.15,'triangle',.07,990);setTimeout(()=>beep(990,.3,'triangle',.07),160);
+ gtaNewMission(g);
 }
-function gtaFail(){JM.on=false;JM_M.visible=false;const ob=$('gtaObj');if(ob)ob.classList.add('hide');gtaBanner('MISSION RATÉE','Temps écoulé','#ff9a5a');beep(220,.4,'sawtooth',.08,110)}
+function gtaFail(){const g=JM.giver;JM.on=false;JM_M.visible=false;gtaCargoOff();const ob=$('gtaObj');if(ob)ob.classList.add('hide');gtaBanner('MISSION RATÉE','Temps écoulé','#ff9a5a');beep(220,.4,'sawtooth',.08,110);gtaNewMission(g)}
 function gtaMission(dt,cx,cz){
  for(const v of GIV){v.g.userData.dia.rotation.y+=dt*2;v.g.userData.dia.position.y=5.2+Math.sin(gtaT*3+v.x)*.3}
  const ob=$('gtaObj');
@@ -509,8 +533,9 @@ function gtaMission(dt,cx,cz){
  JM.t-=dt;
  const s=JM.def.steps[JM.i],d=Math.hypot(s[0]-cx,s[1]-cz);
  JM_M.userData.dia.rotation.y+=dt*3;JM_M.userData.dia.position.y=5.2+Math.sin(gtaT*5)*.3;
+ let label='';if(JM.def.kind==='deliv')label='📦 Livraison · ';else if(JM.def.kind==='sprint')label='⏱ Sprint · ';else if(JM.def.names&&JM.def.names[JM.i])label='📍 '+JM.def.names[JM.i]+' · ';
  ob.classList.remove('hide');
- ob.innerHTML='<b>'+JM.def.n+'</b>Objectif '+(JM.i+1)+'/'+JM.def.steps.length+' · '+Math.round(d)+' m<br>Temps '+Math.max(0,Math.ceil(JM.t))+' s · Récompense '+JM.def.r+' FCFA';
+ ob.innerHTML='<b>'+JM.def.n+'</b>'+label+'Objectif '+(JM.i+1)+'/'+JM.def.steps.length+' · '+Math.round(d)+' m<br>Temps '+Math.max(0,Math.ceil(JM.t))+' s · Récompense '+JM.def.r+' FCFA';
  if(d<10){JM.i++;beep(720,.12,'triangle',.06,1060);if(JM.i>=JM.def.steps.length)gtaFinish();else gtaPosMarker()}
  else if(JM.t<=0)gtaFail();
 }
@@ -574,7 +599,7 @@ function loop(){requestAnimationFrame(loop);const dt=Math.min(clk.getDelta(),.05
  if(MS.st=='drive'){const gdx=MS.drop.x-cx,gdz=MS.drop.z-cz,gd=Math.hypot(gdx,gdz),ca=foot?Wk.th:th,rot=Math.atan2(-gdx*Math.cos(ca)+gdz*Math.sin(ca),gdx*Math.sin(ca)+gdz*Math.cos(ca));$('gar').style.transform='rotate('+rot+'rad)';$('gn').textContent=MS.drop.n;$('gd').textContent=Math.round(gd)+' m';$('gps').classList.remove('hide')}else $('gps').classList.add('hide');
  if(MS.st=='drive'){MS.t-=dt;$('mis').textContent='Direction : '+MS.drop.n+' · '+Math.round(Math.hypot(MS.drop.x-cx,MS.drop.z-cz))+' m'}
  else $('mis').textContent=foot?(sit?'Tu te reposes… E pour te lever':'À pied : explore, assieds-toi sur un banc'):'Cherche un passager · points verts sur la carte'+(np?' · '+Math.round(npd)+' m':'');
- $('mo').textContent=money;$('rn').textContent=runs;$('sd').textContent=seen.size+'/'+LM.length;$('kmh').textContent=foot?'À pied':Math.round(Math.abs(sp)*3.2)+' km/h';
+ $('mo').textContent=money;$('rn').textContent=runs;$('sd').textContent=LM.filter(l=>seen.has(l.n)).length+'/'+LM.length;$('kmh').textContent=foot?'À pied':Math.round(Math.abs(sp)*3.2)+' km/h';
  if(EO){EO.frequency.value=40+Math.abs(sp)*2.4;EG.gain.value=foot?0:.025}
  // caméra
  shake=Math.max(0,shake-dt*1.5);const ang=foot?Wk.th:th,f=new THREE.Vector3(Math.sin(ang),0,Math.cos(ang)),c0=new THREE.Vector3(cx,0,cz);let tp,tl;
