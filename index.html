@@ -44,7 +44,73 @@ button svg{width:22px;height:22px;display:block;margin:auto;flex:none}
 #cmc{width:min(92vw,250px);height:auto;border:3px solid #fff;border-radius:12px}
 #gps{position:fixed;left:50%;transform:translateX(-50%);top:calc(104px + env(safe-area-inset-top,0px));display:flex;gap:10px;align-items:center;background:#ffd21f;color:#222;border-radius:14px;padding:6px 16px;box-shadow:0 3px 0 #008751;pointer-events:none}
 #gar{width:34px;height:34px;flex:none}#gps b{display:block;font-size:15px}#gps span{font-size:13px}
-</style></head><body>
+</style><style id="mfix">/* ===== Correctifs mobiles (telephone portrait) ===== */
+@media (max-width:880px){
+  #hud{font-size:15px;padding-top:calc(8px + env(safe-area-inset-top));gap:8px}
+  #hud small{font-size:10.5px;line-height:1.25}
+  #hud>div:first-child{max-width:54vw}
+  #hud>div:last-child{max-width:42vw}
+  #hud #zn{display:none}
+  #eb{width:82px;height:5px;margin-top:2px}
+  #hud #gtaStars{font-size:15px;letter-spacing:1px;margin-top:2px}
+  #hud #gtaHp{width:82px;height:7px;margin-top:3px}
+  #kmh{font-size:15px}
+  #mm{width:92px;height:92px;top:calc(92px + env(safe-area-inset-top));right:8px;border-width:2px;border-radius:12px}
+  #gps{top:calc(84px + env(safe-area-inset-top));padding:4px 10px;gap:7px;max-width:47vw}
+  #gps b{font-size:12.5px}#gps span{font-size:11px}#gar{width:25px;height:25px}
+  /* pastille de mission : bande centrale entre barre d'outils et mini-carte */
+  #mis{top:calc(118px + env(safe-area-inset-top));left:58px;right:106px;transform:none;width:auto;max-width:none;font-size:11.5px;line-height:1.25;padding:5px 9px;border-radius:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  body #gtaObj{top:calc(148px + env(safe-area-inset-top));left:58px;right:106px;transform:none;width:auto;max-width:none;font-size:11px;line-height:1.3;padding:6px 9px;border-radius:10px}
+  body #gtaBanner{font-size:clamp(26px,8vw,44px);top:21%}
+  #msg{font-size:clamp(20px,6vw,30px)}
+  /* barre d'outils verticale : plus compacte, sous la pile HUD */
+  #tp{top:calc(150px + env(safe-area-inset-top));left:8px;gap:6px}
+  #tp button{width:38px;height:38px;font-size:18px;border-radius:11px;box-shadow:0 2px 0 #008751}
+  #tp button svg{width:19px;height:19px}
+  /* fenetres */
+  .ov h1{font-size:clamp(25px,8vw,42px)}
+  .ov h2{font-size:15px}
+  .ov p{font-size:13px}
+  .ov button{padding:11px 22px;font-size:16px}
+  /* carte info lieu */
+  #ic{width:min(380px,94vw);padding:8px 10px;font-size:12px;border-radius:12px}
+  #ic img{width:58px;height:58px;border-radius:8px}
+  #ic b{font-size:13.5px}
+  /* barre d'action contextuelle au-dessus des boutons E/F */
+  .touch #act{bottom:calc(178px + env(safe-area-inset-bottom));font-size:12.5px;padding:7px 12px;max-width:min(350px,84vw);line-height:1.3;border-radius:11px}
+  .touch #ic{bottom:calc(238px + env(safe-area-inset-bottom))}
+  /* grappe tactile : direction a gauche, frein/accel + E/F a droite en colonnes alignees */
+  #tc button{width:68px;height:68px;font-size:26px;bottom:calc(14px + env(safe-area-inset-bottom))}
+  #bl{left:12px}#br{left:92px}
+  #bd{right:92px}#bu{right:12px}
+  #tc #bF{right:92px;bottom:calc(96px + env(safe-area-inset-bottom));width:64px;height:64px;font-size:23px}
+  #tc #bE{right:12px;bottom:calc(96px + env(safe-area-inset-bottom));width:64px;height:64px;font-size:23px}
+  #osm{font-size:8.5px;right:4px;bottom:2px;opacity:.75}
+}
+@media (max-width:380px){
+  #hud{font-size:13.5px}
+  #tp{top:calc(142px + env(safe-area-inset-top));gap:5px}
+  #tp button{width:34px;height:34px;font-size:16px;border-radius:10px}
+  #mm{width:82px;height:82px}
+  #mis{left:52px;right:94px;font-size:10.5px}
+  body #gtaObj{left:52px;right:94px}
+  #tc button{width:60px;height:60px;font-size:22px}
+  #bl{left:8px}#br{left:80px}
+  #bd{right:80px}#bu{right:8px}
+  #tc #bF{right:80px}#tc #bE{right:8px}
+}
+/* telephones en mode paysage : compacter encore le haut */
+@media (max-height:500px) and (orientation:landscape){
+  #tp{top:calc(8px + env(safe-area-inset-top));left:8px;gap:5px}
+  #tp button{width:34px;height:34px;font-size:16px}
+  #mm{width:78px;height:78px;top:calc(8px + env(safe-area-inset-top))}
+  #mis{top:8px;left:150px;right:96px}
+  body #gtaObj{top:44px;left:150px;right:96px}
+  .touch #act{bottom:calc(96px + env(safe-area-inset-bottom))}
+  .touch #ic{bottom:calc(130px + env(safe-area-inset-bottom))}
+}
+</style>
+</head><body>
 <div id="hud"><div>FCFA <span id="mo">0</span><br><small>Courses : <span id="rn">0</span> · Sites : <span id="sd">0</span></small><div id="eb"><i id="ebi"></i></div></div><div style="text-align:right"><span id="kmh">0 km/h</span><br><small id="zn"></small></div></div>
 <div id="mis">Cherche un client : suis le faisceau vert</div>
 <canvas id="mm" width="130" height="130"></canvas>

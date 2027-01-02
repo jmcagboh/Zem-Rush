@@ -56,3 +56,11 @@ avec game.js/style.css). Les fichiers de ce dossier sont les versions les plus
 récentes, non encore publiées. Pour mettre à jour : copier index.html,
 lome-reelle.html, course.html, LISEZMOI.txt et le dossier img/ à la racine du
 dépôt, puis commit/push (game.js et style.css peuvent être conservés ou supprimés).
+
+MODELES 3D / BIBLIOTHEQUES
+-------------------------
+- Personnage CesiumMan.glb : Cesium (Apache-2.0), via Khronos glTF Sample Assets.
+- Voiture ToyCar.glb : Khronos glTF Sample Assets (voir la licence de l asset).
+- GLTFLoader.js / SkeletonUtils.js : three.js, licence MIT (r128).
+Les modeles restent optionnels : si un fichier manque, le jeu utilise les
+personnages et voitures generes en code (aucune casse).
